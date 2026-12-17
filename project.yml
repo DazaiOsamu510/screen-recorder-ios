@@ -1,3 +1,4 @@
+# XcodeGen project definition. CI: .github/workflows/build.yml
 name: ScreenRecorder
 options:
   bundleIdPrefix: jp.novellia
