@@ -1,0 +1,7 @@
+.DS_Store
+DerivedData/
+Payload/
+*.ipa
+*.xcodeproj/
+xcuserdata/
+*.xcuserstate
