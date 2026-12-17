@@ -1,0 +1,57 @@
+name: build-check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "App/**"
+      - "BroadcastExtension/**"
+      - "Shared/**"
+      - "project.yml"
+
+jobs:
+  compile-check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build (unsigned, simulator)
+        run: |
+          xcodebuild build \
+            -project ScreenRecorder.xcodeproj \
+            -scheme ScreenRecorder \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+
+  unsigned-ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build (unsigned, device)
+        run: |
+          xcodebuild build \
+            -project ScreenRecorder.xcodeproj \
+            -scheme ScreenRecorder \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find DerivedData/Build/Products -maxdepth 2 -name 'ScreenRecorder.app' | head -n 1)
+          test -n "$APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r ScreenRecorder-unsigned.ipa Payload
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScreenRecorder-unsigned-ipa
+          path: ScreenRecorder-unsigned.ipa
